@@ -1,29 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { Contract } from "ethers";
 
 interface Props {
-  contract: any;
+  contract: Contract;
   account: string;
   isModerator: boolean;
-  onUpdate: () => void;
 }
 
-export function ModeratorSection({ contract, account, isModerator, onUpdate }: Props) {
-  const [pendingPortfolios, setPendingPortfolios] = useState<any[]>([]);
+export function ModeratorSection({ contract, isModerator }: Props) {
   const [voterAddress, setVoterAddress] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (contract && isModerator) {
-      loadPendingPortfolios();
-    }
-  }, [contract, isModerator]);
-
-  const loadPendingPortfolios = async () => {
-    if (!contract) return;
-    // In a real app, you'd fetch all portfolios and filter
-    // For now, we'll just show the interface
-    setPendingPortfolios([]);
-  };
 
   const handleApprovePortfolio = async (userAddress: string) => {
     if (!contract) return;
@@ -32,10 +18,9 @@ export function ModeratorSection({ contract, account, isModerator, onUpdate }: P
       const tx = await contract.approvePortfolio(userAddress);
       await tx.wait();
       alert("Portfolio approved!");
-      await loadPendingPortfolios();
-      onUpdate();
-    } catch (error: any) {
-      alert(`Error: ${error.message}`);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      alert(`Error: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -52,9 +37,9 @@ export function ModeratorSection({ contract, account, isModerator, onUpdate }: P
       await tx.wait();
       alert("Voter verified!");
       setVoterAddress("");
-      onUpdate();
-    } catch (error: any) {
-      alert(`Error: ${error.message}`);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+      alert(`Error: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -65,42 +50,52 @@ export function ModeratorSection({ contract, account, isModerator, onUpdate }: P
   }
 
   return (
-    <div className="card">
-      <h2>Moderator Panel</h2>
+    <div className="bg-white rounded-xl shadow-md p-6 mb-6 border-l-4 border-purple-500">
+      <h2 className="text-2xl font-bold text-gray-800 mb-6">Moderator Panel</h2>
       
-      <div className="moderator-section">
-        <h3>Verify Voter</h3>
-        <input
-          type="text"
-          placeholder="Voter Address"
-          value={voterAddress}
-          onChange={(e) => setVoterAddress(e.target.value)}
-          className="input"
-        />
-        <button onClick={handleVerifyVoter} disabled={loading || !voterAddress} className="btn">
-          {loading ? "Verifying..." : "Verify Voter"}
-        </button>
-      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-700 mb-4">Verify Voter</h3>
+          <div className="space-y-4">
+            <input
+              type="text"
+              placeholder="Voter Address"
+              value={voterAddress}
+              onChange={(e) => setVoterAddress(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
+            />
+            <button 
+              onClick={handleVerifyVoter} 
+              disabled={loading || !voterAddress} 
+              className="w-full bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? "Verifying..." : "Verify Voter"}
+            </button>
+          </div>
+        </div>
 
-      <div className="moderator-section">
-        <h3>Approve Portfolio</h3>
-        <p>Enter user address to approve their portfolio:</p>
-        <input
-          type="text"
-          placeholder="User Address"
-          className="input"
-          id="approve-address"
-        />
-        <button
-          onClick={() => {
-            const address = (document.getElementById("approve-address") as HTMLInputElement).value;
-            if (address) handleApprovePortfolio(address);
-          }}
-          disabled={loading}
-          className="btn"
-        >
-          {loading ? "Approving..." : "Approve Portfolio"}
-        </button>
+        <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-700 mb-4">Approve Portfolio</h3>
+          <p className="text-sm text-gray-600 mb-4">Enter user address to approve their portfolio:</p>
+          <div className="space-y-4">
+            <input
+              type="text"
+              placeholder="User Address"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
+              id="approve-address"
+            />
+            <button
+              onClick={() => {
+                const address = (document.getElementById("approve-address") as HTMLInputElement).value;
+                if (address) handleApprovePortfolio(address);
+              }}
+              disabled={loading}
+              className="w-full bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? "Approving..." : "Approve Portfolio"}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
